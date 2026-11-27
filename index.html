@@ -1,10 +1,14 @@
 
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
           content="width=device-width, initial-scale=1">
+
+    <meta name="robots" content="noindex,nofollow">
+
     <title>El arte de encontrarnos</title>
 
     <style>
@@ -14,58 +18,81 @@
 
         body {
             margin: 0;
+            padding: 20px;
             background: #F8F5EC;
             color: #365B6D;
             font-family: Georgia, serif;
             text-align: center;
-            padding: 30px;
         }
 
         main {
             max-width: 600px;
-            margin: 35px auto;
+            margin: 25px auto;
+            padding: 35px 20px;
             border: 1px solid #C9CEBC;
-            padding: 40px 20px;
         }
 
         h1 {
             font-size: 64px;
             font-style: italic;
             font-weight: normal;
-            margin: 20px 0;
         }
 
         h2 {
             font-size: 32px;
-            font-style: italic;
             font-weight: normal;
         }
 
         button {
-            padding: 14px 25px;
             background: #365B6D;
             color: #F8F5EC;
-            border: none;
+            border: 0;
+            padding: 14px 24px;
+            font: inherit;
             cursor: pointer;
-            font-family: inherit;
-            font-size: 16px;
+            margin: 8px;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: wait;
+        }
+
+        select {
+            padding: 12px;
+            font: inherit;
+            width: 100%;
+            max-width: 260px;
         }
 
         .invitado {
             background: #FFFEFA;
             border: 1px solid #C9CEBC;
             padding: 25px;
-            margin-top: 30px;
+            margin: 30px 0;
         }
 
         #lugares {
             font-size: 42px;
         }
 
+        #estado {
+            font-weight: bold;
+            color: #59664F;
+        }
+
+        #mensaje {
+            min-height: 30px;
+            line-height: 1.5;
+        }
+
         footer {
-            margin-top: 40px;
             font-size: 12px;
-            color: #75836A;
+            margin-top: 30px;
+        }
+
+        [hidden] {
+            display: none !important;
         }
     </style>
 </head>
@@ -88,22 +115,43 @@
 
         <h2>Nuestra historia</h2>
 
-        <p>
-            Una celebración del amor,
-            la música y el arte.
-        </p>
-
         <div class="invitado">
 
             <p>Una invitación especial para</p>
 
-            <h2 id="nombre"></h2>
+            <h2 id="nombre">Consultando...</h2>
 
             <p>Lugares reservados</p>
 
-            <div id="lugares"></div>
+            <div id="lugares">—</div>
+
+            <p id="estado"></p>
 
         </div>
+
+        <section id="formulario" hidden>
+
+            <h2>Confirmar asistencia</h2>
+
+            <label for="cantidad">
+                Número de asistentes
+            </label>
+
+            <p>
+                <select id="cantidad"></select>
+            </p>
+
+            <button id="guardar">
+                Registrar respuesta
+            </button>
+
+        </section>
+
+        <p id="mensaje" role="status"></p>
+
+        <button id="consultar">
+            Actualizar información
+        </button>
 
         <footer>
             Laboratorio GitHub Pages.
@@ -115,48 +163,251 @@
 </main>
 
 <script>
-    const invitados = {
-        A01: {
-            nombre: "Invitado de prueba",
-            lugares: 1
-        },
-        A02: {
-            nombre: "Pareja de prueba",
-            lugares: 2
-        },
-        A03: {
-            nombre: "Familia de prueba",
-            lugares: 4
-        }
-    };
 
-    const parametros = new URLSearchParams(
-        window.location.search
+"use strict";
+
+// Sustituir por la URL de la nueva aplicación.
+const API_URL = "https://script.google.com/macros/s/AKfycbx_7OHiLh7O0Y329f28_oG_N7vtR6MEOTNW02rYncCPRX97UIob1DgSpLDUf9qhSl_d/exec";
+
+const codigo = new URLSearchParams(
+    window.location.search
+).get("i");
+
+const $ = id => document.getElementById(id);
+
+let ocupado = false;
+let invitado = null;
+
+function mensaje(texto) {
+    $("mensaje").textContent = texto;
+}
+
+function bloquear(valor) {
+    ocupado = valor;
+    $("guardar").disabled = valor;
+    $("consultar").disabled = valor;
+    $("cantidad").disabled = valor;
+}
+
+async function solicitar(url, opciones = {}) {
+
+    const controlador = new AbortController();
+
+    const tiempo = setTimeout(
+        () => controlador.abort(),
+        15000
     );
 
-    const codigo = parametros.get("i");
+    try {
 
-    const invitado =
-        Object.hasOwn(invitados, codigo)
-        ? invitados[codigo]
-        : {
-            nombre: "Vista de demostración",
-            lugares: "—"
-        };
-
-    document.getElementById("nombre")
-        .textContent = invitado.nombre;
-
-    document.getElementById("lugares")
-        .textContent = invitado.lugares;
-
-    document.getElementById("abrir")
-        .addEventListener("click", function () {
-            document.getElementById("contenido")
-                .hidden = false;
-
-            this.hidden = true;
+        const respuesta = await fetch(url, {
+            ...opciones,
+            credentials: "omit",
+            redirect: "follow",
+            cache: "no-store",
+            signal: controlador.signal
         });
+
+        if (!respuesta.ok) {
+            throw new Error(
+                "Error HTTP " + respuesta.status
+            );
+        }
+
+        return await respuesta.json();
+
+    } finally {
+        clearTimeout(tiempo);
+    }
+}
+
+async function consultarInvitado() {
+
+    const url = new URL(API_URL);
+
+    url.searchParams.set("i", codigo);
+    url.searchParams.set("_", Date.now());
+
+    const datos = await solicitar(url);
+
+    if (!datos.ok) {
+        throw new Error(datos.mensaje);
+    }
+
+    return datos.invitado;
+}
+
+function mostrar(datos) {
+
+    invitado = datos;
+
+    $("nombre").textContent = datos.nombre;
+    $("lugares").textContent = datos.lugares;
+
+    $("estado").textContent =
+        datos.estado +
+        " · " +
+        datos.confirmados +
+        " confirmado(s)";
+
+    const selector = $("cantidad");
+
+    selector.replaceChildren();
+
+    const inicial = new Option(
+        "Selecciona una respuesta", ""
+    );
+
+    inicial.disabled = true;
+    selector.add(inicial);
+
+    selector.add(
+        new Option("No asistiré", "0")
+    );
+
+    for (let i = 1; i <= datos.lugares; i++) {
+        selector.add(
+            new Option(String(i), String(i))
+        );
+    }
+
+    selector.value =
+        datos.estado === "Pendiente"
+        ? ""
+        : String(datos.confirmados);
+
+    $("formulario").hidden = false;
+}
+
+async function cargar() {
+
+    if (ocupado) return;
+
+    bloquear(true);
+
+    $("formulario").hidden = true;
+
+    mensaje("Consultando invitación...");
+
+    try {
+
+        mostrar(await consultarInvitado());
+
+        mensaje("Información actualizada.");
+
+    } catch (error) {
+
+        mensaje(
+            "No fue posible consultar: " +
+            error.message
+        );
+
+    } finally {
+        bloquear(false);
+    }
+}
+
+async function guardar() {
+
+    if (ocupado || !invitado) return;
+
+    const valor = $("cantidad").value;
+
+    if (valor === "") {
+        mensaje("Selecciona una respuesta.");
+        return;
+    }
+
+    const cantidad = Number(valor);
+
+    if (
+        !Number.isInteger(cantidad) ||
+        cantidad < 0 ||
+        cantidad > invitado.lugares
+    ) {
+        mensaje("Cantidad no válida.");
+        return;
+    }
+
+    bloquear(true);
+
+    mensaje("Registrando respuesta...");
+
+    try {
+
+        const cuerpo = new URLSearchParams();
+
+        cuerpo.set("i", codigo);
+        cuerpo.set("confirmados", cantidad);
+
+        const datos = await solicitar(API_URL, {
+            method: "POST",
+            body: cuerpo
+        });
+
+        if (!datos.ok) {
+            mensaje(datos.mensaje);
+            return;
+        }
+
+        mostrar(datos.invitado);
+
+        mensaje("Gracias. Tu respuesta fue registrada.");
+
+    } catch (error) {
+
+        // No repetir automáticamente una escritura.
+        // Primero recuperar el estado del servidor.
+
+        mensaje("Verificando si se guardó la respuesta...");
+
+        try {
+
+            const datos = await consultarInvitado();
+
+            mostrar(datos);
+
+            if (
+                datos.estado !== "Pendiente" &&
+                datos.confirmados === cantidad
+            ) {
+                mensaje(
+                    "La respuesta solicitada aparece registrada."
+                );
+            } else {
+                mensaje(
+                    "No se pudo comprobar el guardado. " +
+                    "Revisa tu respuesta e intenta nuevamente."
+                );
+            }
+
+        } catch {
+
+            mensaje(
+                "No se pudo verificar la respuesta. " +
+                "Utiliza Actualizar información."
+            );
+
+        }
+
+    } finally {
+        bloquear(false);
+    }
+}
+
+$("abrir").addEventListener("click", function () {
+
+    $("contenido").hidden = false;
+
+    this.hidden = true;
+
+    cargar();
+});
+
+$("guardar").addEventListener("click", guardar);
+
+$("consultar").addEventListener("click", cargar);
+
 </script>
 
 </body>
