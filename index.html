@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <title>El arte de encontrarnos</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #F8F5EC;
+            color: #365B6D;
+            font-family: Georgia, serif;
+            text-align: center;
+            padding: 30px;
+        }
+
+        main {
+            max-width: 600px;
+            margin: 35px auto;
+            border: 1px solid #C9CEBC;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            font-size: 64px;
+            font-style: italic;
+            font-weight: normal;
+            margin: 20px 0;
+        }
+
+        h2 {
+            font-size: 32px;
+            font-style: italic;
+            font-weight: normal;
+        }
+
+        button {
+            padding: 14px 25px;
+            background: #365B6D;
+            color: #F8F5EC;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 16px;
+        }
+
+        .invitado {
+            background: #FFFEFA;
+            border: 1px solid #C9CEBC;
+            padding: 25px;
+            margin-top: 30px;
+        }
+
+        #lugares {
+            font-size: 42px;
+        }
+
+        footer {
+            margin-top: 40px;
+            font-size: 12px;
+            color: #75836A;
+        }
+    </style>
+</head>
+
+<body>
+
+<main>
+
+    <h1>M &amp; T</h1>
+
+    <h2>El arte de encontrarnos</h2>
+
+    <p>16 de enero de 2027</p>
+
+    <button id="abrir">
+        Conoce nuestra historia
+    </button>
+
+    <section id="contenido" hidden>
+
+        <h2>Nuestra historia</h2>
+
+        <p>
+            Una celebración del amor,
+            la música y el arte.
+        </p>
+
+        <div class="invitado">
+
+            <p>Una invitación especial para</p>
+
+            <h2 id="nombre"></h2>
+
+            <p>Lugares reservados</p>
+
+            <div id="lugares"></div>
+
+        </div>
+
+        <footer>
+            Laboratorio GitHub Pages.
+            Datos exclusivamente ficticios.
+        </footer>
+
+    </section>
+
+</main>
+
+<script>
+    const invitados = {
+        A01: {
+            nombre: "Invitado de prueba",
+            lugares: 1
+        },
+        A02: {
+            nombre: "Pareja de prueba",
+            lugares: 2
+        },
+        A03: {
+            nombre: "Familia de prueba",
+            lugares: 4
+        }
+    };
+
+    const parametros = new URLSearchParams(
+        window.location.search
+    );
+
+    const codigo = parametros.get("i");
+
+    const invitado =
+        Object.hasOwn(invitados, codigo)
+        ? invitados[codigo]
+        : {
+            nombre: "Vista de demostración",
+            lugares: "—"
+        };
+
+    document.getElementById("nombre")
+        .textContent = invitado.nombre;
+
+    document.getElementById("lugares")
+        .textContent = invitado.lugares;
+
+    document.getElementById("abrir")
+        .addEventListener("click", function () {
+            document.getElementById("contenido")
+                .hidden = false;
+
+            this.hidden = true;
+        });
+</script>
+
+</body>
+</html>
